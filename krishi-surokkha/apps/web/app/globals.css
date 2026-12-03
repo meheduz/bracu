@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-bengali), "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #eef6f0;
+  --color-brand-100: #d7eadc;
+  --color-brand-600: #1f6b45;
+  --color-brand-700: #185a39;
+  --color-brand-900: #133524;
+  --color-ink: #14251d;
+  --color-muted: #5f6b64;
+  --color-line: #e3e8e4;
+  --color-canvas: #f6f7f4;
+}
+
+html { background: var(--color-canvas); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }

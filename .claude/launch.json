@@ -1,0 +1,42 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "krishi-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "krishi-web",
+        "run",
+        "dev"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "ks-api",
+      "runtimeExecutable": "krishi-surokkha/apps/api/.venv/bin/uvicorn",
+      "runtimeArgs": [
+        "app.main:app",
+        "--app-dir",
+        "krishi-surokkha/apps/api",
+        "--port",
+        "8000",
+        "--reload",
+        "--reload-dir",
+        "krishi-surokkha/apps/api/app"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "ks-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "krishi-surokkha/apps/web",
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+# Production stack: Caddy (TLS) → web (Next.js) and api (FastAPI) → Postgres. The worker runs background jobs.
+# Usage: cp .env.example .env, edit it, then `docker compose up -d --build` from this folder. See docs/RUNBOOK.md.
+x-api-env: &api-env
+  KS_ENV: production
+  KS_DATABASE_URL: postgresql+psycopg://krishi:${POSTGRES_PASSWORD}@db/krishi
+  KS_JWT_SECRET: ${KS_JWT_SECRET:?set KS_JWT_SECRET}
+  KS_COOKIE_SECURE: "true"
+  KS_CORS_ORIGINS: '["https://${KS_DOMAIN}"]'
+  KS_IVR_PROVIDER: ${KS_IVR_PROVIDER:-disabled}
+  KS_IVR_GATEWAY_SECRET: ${KS_IVR_GATEWAY_SECRET:-}
+  KS_IOT_SIMULATOR: ${KS_IOT_SIMULATOR:-false}
+  KS_MEDIA_DIR: /data/media
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: krishi
+      POSTGRES_USER: krishi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U krishi"], interval: 5s, retries: 10 }
+
+  migrate:
+    build: ../apps/api
+    environment: *api-env
+    command: alembic upgrade head
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    build: ../apps/api
+    restart: unless-stopped
+    environment: { <<: *api-env, KS_RUN_JOBS_IN_API: "false" }
+    volumes: [media:/data/media]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    build: ../apps/api
+    restart: unless-stopped
+    environment: *api-env
+    command: python -m app.worker
+    volumes: [media:/data/media]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    build: ../apps/web
+    restart: unless-stopped
+    environment: { KS_API_URL: "http://api:8000" }
+    depends_on: [api]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { KS_DOMAIN: "${KS_DOMAIN:?set KS_DOMAIN}", KS_ACME_EMAIL: "${KS_ACME_EMAIL:-}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data, caddyconfig:/config]
+    depends_on: [web, api]
+
+volumes: { dbdata: {}, media: {}, caddydata: {}, caddyconfig: {} }
