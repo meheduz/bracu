@@ -2,7 +2,8 @@ import type { NextConfig } from 'next';
 
 // The browser talks to /api on the same origin so auth cookies stay first-party.
 // In production Caddy routes /api to FastAPI; in development Next proxies it.
-const API = process.env.KS_API_URL ?? 'http://127.0.0.1:8000';
+// Where /api is proxied. KS_API_URL wins; on Vercel the default is the deployed Render service.
+const API = process.env.KS_API_URL || (process.env.VERCEL ? 'https://krishi-api-xntp.onrender.com' : 'http://127.0.0.1:8000');
 const dev = process.env.NODE_ENV !== 'production';
 
 // Next inlines its bootstrap scripts, so script-src needs 'unsafe-inline' without a nonce setup; everything else is

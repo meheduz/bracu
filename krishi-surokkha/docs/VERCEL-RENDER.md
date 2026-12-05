@@ -31,7 +31,8 @@ Render and Vercel build from GitHub, so commit and push first. Never commit an `
 
 ## 4. Vercel
 
-Project → Settings → Environment Variables: add `KS_API_URL` = `https://<service>.onrender.com` (no trailing slash,
+The website already proxies `/api` to `https://krishi-api-xntp.onrender.com` when built on Vercel (`next.config.ts`).
+For a different backend: Project → Settings → Environment Variables: add `KS_API_URL` = `https://<service>.onrender.com` (no trailing slash,
 no `/api`), then **redeploy**; the value is read at build time.
 
 If the website address changes, update `KS_CORS_ORIGINS` in Render.
