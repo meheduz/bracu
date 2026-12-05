@@ -15,7 +15,7 @@ export function ReferralList() {
   const name = useName();
   const { data: me } = useMe();
   const specialist = can(me, 'referrals:answer') && !can(me, 'cases:write');
-  const [status, setStatus] = useState<'open' | 'answered' | 'closed'>(specialist ? 'open' : 'answered');
+  const [status, setStatus] = useState<'open' | 'answered' | 'closed'>('open');
   const list = useQuery({ queryKey: ['referrals', status], queryFn: () => api<Referral[]>(`/referrals?status=${status}`), refetchInterval: 30000 });
   return (
     <>
