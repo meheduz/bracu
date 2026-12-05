@@ -33,7 +33,9 @@ services:
         value: '["https://bracu-wine.vercel.app"]'
       - key: KS_RUN_JOBS_IN_API
         value: "true"
+      # Contest demonstration: both are simulators, and every record they make is labelled as simulation.
+      # Set to "disabled" and "false" before real use.
       - key: KS_IVR_PROVIDER
-        value: disabled
+        value: simulator
       - key: KS_IOT_SIMULATOR
-        value: "false"
+        value: "true"
