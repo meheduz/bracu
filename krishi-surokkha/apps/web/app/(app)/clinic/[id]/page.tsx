@@ -268,6 +268,12 @@ function Photos({ c, canUpload, onAdded }: { c: CaseDetail; canUpload: boolean; 
       </>
     )}>
       {m.error instanceof ApiError && <div className="mb-2"><Alert>{m.error.field('file', locale) ?? m.error.message_for(locale)}</Alert></div>}
+      {c.recordings?.map((r) => (
+        <div key={r.id} className="mb-3">
+          <p className="mb-1 text-xs text-muted">{t('case.voiceNote')}</p>
+          <audio controls preload="none" src={r.url} className="w-full" />
+        </div>
+      ))}
       {c.photos.length === 0 && <p className="text-sm text-muted">{t('case.noPhotos')}</p>}
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {c.photos.map((p) => (

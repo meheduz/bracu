@@ -80,3 +80,17 @@ def test_diagnose_on_the_spot_moves_status(as_user):
     assert case["status"] == "diagnosed"
     case = c.post(f"/api/cases/{case['id']}/prescriptions", json={"diagnosis_id": case["diagnoses"][0]["id"], "items": [{"action": "আলোর ফাঁদ দিন"}]}).json()
     assert case["status"] == "treated"
+
+
+def test_voice_description_is_kept_apart_from_photos(as_user):
+    c = as_user("officer.salma")
+    farmer = c.get("/api/farmers", params={"q": "KS-00002"}).json()["items"][0]
+    case = c.post("/api/cases", json={"farmer_id": farmer["id"], "symptoms": "কণ্ঠে বলা হয়েছে"}).json()
+    clip = b"\x1a\x45\xdf\xa3" + b"0" * 200
+    r = c.post(f"/api/cases/{case['id']}/audio", files={"file": ("voice.webm", clip, "audio/webm;codecs=opus")})
+    assert r.status_code == 201, r.text
+    detail = c.get(f"/api/cases/{case['id']}").json()
+    assert len(detail["recordings"]) == 1 and detail["photos"] == []
+    assert c.get(detail["recordings"][0]["url"]).headers["content-type"] == "audio/webm"
+    bad = c.post(f"/api/cases/{case['id']}/audio", files={"file": ("x.webm", b"not audio at all", "audio/webm")})
+    assert bad.status_code == 422

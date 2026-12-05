@@ -96,7 +96,8 @@ def case_detail(db: Session, c: Case, for_farmer: bool = False) -> CaseDetail:
         previous_treatment=c.previous_treatment, history=None if for_farmer else c.history, examination=None if for_farmer else c.examination,
         allowed_next=[] if for_farmer else sorted(TRANSITIONS[c.status]),
         events=[EventOut(from_status=e.from_status, to_status=e.to_status, note=None if for_farmer else e.note, actor=_name(db, e.actor_id), at=e.at) for e in c.events],
-        photos=[PhotoOut(id=p.id, url=f"/api/photos/{p.id}", caption=p.caption, at=p.at) for p in c.photos],
+        photos=[PhotoOut(id=p.id, url=f"/api/photos/{p.id}", caption=p.caption, at=p.at) for p in c.photos if not p.content_type.startswith("audio/")],
+        recordings=[PhotoOut(id=p.id, url=f"/api/photos/{p.id}", caption=p.caption, at=p.at) for p in c.photos if p.content_type.startswith("audio/")],
         tests=[] if for_farmer else [_test_out(db, t) for t in c.tests],
         diagnoses=[_dx_out(db, d) for d in c.diagnoses if not for_farmer or not d.preliminary or c.prescriptions],
         prescriptions=[_rx_out(db, r) for r in c.prescriptions],
@@ -238,7 +239,7 @@ async def upload_photo(case_id: int, file: UploadFile = File(...), caption: str 
         raise forbidden()
     if actor.role == "farmer" and not actor.can("self:report"):
         raise forbidden()
-    if len(c.photos) >= 10:
+    if sum(not p.content_type.startswith("audio/") for p in c.photos) >= 10:
         raise AppError(409, "too_many", "একটি কেসে সর্বোচ্চ ১০টি ছবি।", "A case can hold at most 10 photos.")
     key = storage.save(f"cases/{c.id}", await file.read(), file.content_type or "")
     p = CasePhoto(case_id=c.id, object_key=key, content_type=file.content_type, caption=(caption or "")[:200] or None, uploaded_by=actor.id)
@@ -246,6 +247,27 @@ async def upload_photo(case_id: int, file: UploadFile = File(...), caption: str 
     db.flush()
     db.refresh(p)
     record(db, actor, "upload", "case_photo", c.code)
+    db.commit()
+    return PhotoOut(id=p.id, url=f"/api/photos/{p.id}", caption=p.caption, at=p.at)
+
+
+@router.post("/cases/{case_id}/audio", response_model=PhotoOut, status_code=201, dependencies=[ratelimit.per_ip("photo", 60, 3600)])
+async def upload_audio(case_id: int, file: UploadFile = File(...), actor: Actor = Depends(current_actor), db: Session = Depends(get_db)):
+    """A spoken description of the problem (M06: symptoms by text or voice). Stored with the case's other attachments."""
+    c = _photo_access(db, actor, case_id)
+    if actor.role == "farmer" and not actor.can("self:report"):
+        raise forbidden()
+    if actor.role != "farmer" and not actor.can("cases:write"):
+        raise forbidden()
+    if sum(p.content_type.startswith("audio/") for p in c.photos) >= 3:
+        raise AppError(409, "too_many", "একটি কেসে সর্বোচ্চ ৩টি রেকর্ডিং।", "A case can hold at most 3 recordings.")
+    content_type = (file.content_type or "").split(";")[0].strip()
+    key = storage.save(f"cases/{c.id}", await file.read(), content_type, kind="audio")
+    p = CasePhoto(case_id=c.id, object_key=key, content_type=content_type, uploaded_by=actor.id)
+    db.add(p)
+    db.flush()
+    db.refresh(p)
+    record(db, actor, "upload", "case_audio", c.code)
     db.commit()
     return PhotoOut(id=p.id, url=f"/api/photos/{p.id}", caption=p.caption, at=p.at)
 

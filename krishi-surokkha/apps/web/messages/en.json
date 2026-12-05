@@ -853,5 +853,17 @@
   "offline.refused": "Refused by the server",
   "offline.queued": "No connection, so the report is saved on this device. It will be sent automatically when you are back online.",
   "offline.photoTooBig": "The photo was too large to keep offline; add it to the case later.",
-  "offline.page": "This page can't be opened right now. Try again when you are back online."
+  "offline.page": "This page can't be opened right now. Try again when you are back online.",
+  "home.actions": "Tasks",
+  "home.act.register": "Register a farmer",
+  "home.act.newCase": "New case",
+  "home.act.callbacks": "Callback requests",
+  "case.recordVoice": "Describe it by voice",
+  "case.recordAgain": "Record again",
+  "case.spokenOnly": "Described by voice — listen to the recording",
+  "case.voiceNote": "Voice description",
+  "rx.readAloud": "Read aloud",
+  "rx.stopReading": "Stop",
+  "offline.voiceNotKept": "The voice recording could not be kept; record it again later.",
+  "offline.farmerQueued": "No connection, so this registration is saved on the phone and will be sent when the connection returns."
 }

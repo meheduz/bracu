@@ -2,10 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { LocationPicker } from '@/components/location-picker';
-import { Alert, Button, Field, Input, Select } from '@/components/ui';
+import { Alert, Button, Field, Input, Notice, Select } from '@/components/ui';
 import { api, ApiError, type Crop, type FarmerDetail } from '@/lib/api';
 import { useMe } from '@/lib/auth';
 import { useI18n, useName } from '@/lib/i18n';
+import { enqueue, isNetworkError } from '@/lib/offline';
 
 /** The registration form from the field manual, also used to edit a profile. */
 export function FarmerForm({ farmer, onDone }: { farmer?: FarmerDetail; onDone: (f: FarmerDetail) => void }) {
@@ -26,20 +27,30 @@ export function FarmerForm({ farmer, onDone }: { farmer?: FarmerDetail; onDone: 
     queryFn: () => api<{ id: number; full_name: string }[]>(`/villages/${f.village_id}/officers`),
   });
 
+  const [queued, setQueued] = useState(false);
+  const body = () => ({ ...f, primary_crop_id: f.primary_crop_id || null, officer_id: isOfficer && !farmer ? null : f.officer_id || null });
+
   const save = useMutation({
     mutationFn: () => {
-      const body = { ...f, primary_crop_id: f.primary_crop_id || null, officer_id: isOfficer && !farmer ? null : f.officer_id || null };
-      return farmer ? api<FarmerDetail>(`/farmers/${farmer.id}`, { method: 'PATCH', json: body }) : api<FarmerDetail>('/farmers', { method: 'POST', json: body });
+      return farmer ? api<FarmerDetail>(`/farmers/${farmer.id}`, { method: 'PATCH', json: body() }) : api<FarmerDetail>('/farmers', { method: 'POST', json: body() });
     },
     onSuccess: (r) => { qc.invalidateQueries({ queryKey: ['farmers'] }); qc.setQueryData(['farmer', r.id], r); onDone(r); },
+    onError: async (e) => {
+      // New registrations without signal are kept on this device and sent later. Edits are not queued.
+      if (farmer || !isNetworkError(e)) return;
+      await enqueue({ kind: 'farmer', label: `${f.full_name} · ${f.phone}`, path: '/farmers', json: body() });
+      setF((s) => ({ ...s, full_name: '', phone: '', ivr_consent: false, gps_consent: false }));
+      setQueued(true);
+    },
   });
   const err = save.error instanceof ApiError ? save.error : null;
   const fe = (k: string) => err?.field(k, locale);
-  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
+  const submit = (e: FormEvent) => { e.preventDefault(); setQueued(false); save.mutate(); };
 
   return (
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
       {err && !err.body.fields && <div className="sm:col-span-2"><Alert>{err.message_for(locale)}</Alert></div>}
+      {queued && <div className="sm:col-span-2"><Notice>{t('offline.farmerQueued')}</Notice></div>}
       <Field label={t('farmers.name')} error={fe('full_name')}>
         <Input value={f.full_name} onChange={(e) => set('full_name', e.target.value)} required autoComplete="off" aria-invalid={!!fe('full_name')} />
       </Field>

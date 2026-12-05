@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { CaseStatusBadge, RxSheet } from '@/components/clinic-bits';
+import { SpeakButton } from '@/components/speak-button';
 import { Button, Notice } from '@/components/ui';
 import { api, type CaseDetail } from '@/lib/api';
 import { date, dateTime } from '@/lib/format';
@@ -19,11 +20,13 @@ export default function FarmerCase() {
         <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-bold">{c.code}</h1><CaseStatusBadge s={c.status} /></div>
         <p className="mt-1 text-muted">{date(c.complaint_at, locale)} · {c.officer}</p>
         <p className="mt-3 rounded-xl border border-line bg-white p-4">{c.symptoms}</p>
+        {c.recordings?.map((r) => <audio key={r.id} controls preload="none" src={r.url} aria-label={t('case.voiceNote')} className="mt-3 w-full" />)}
         {c.status === 'registered' && <div className="mt-3"><Notice>{t('portal.received')}</Notice></div>}
       </div>
       {c.prescriptions.map((rx) => (
         <div key={rx.id}>
           <RxSheet rx={rx} c={c} />
+          <SpeakButton className="mt-2 w-full print:hidden" text={rx.voice_bn || rx.items.map((i) => [i.action, i.dose, i.timing].filter(Boolean).join(', ')).join('। ')} />
           <Button variant="secondary" className="mt-2 w-full print:hidden" onClick={() => window.print()}>{t('rx.print')}</Button>
         </div>
       ))}

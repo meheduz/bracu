@@ -55,6 +55,7 @@ export default function ReferralPage() {
                 {c.diagnoses.length > 0 && <Item k={t('case.diagnosis')} v={c.diagnoses.map((d) => d.summary).join('\n')} />}
                 {c.prescriptions.length > 0 && <Item k={t('case.prescriptions')} v={c.prescriptions.flatMap((p) => p.items.map((i) => i.action)).join('\n')} />}
               </dl>
+              {c.recordings?.map((r) => <audio key={r.id} controls preload="none" src={r.url} aria-label={t('case.voiceNote')} className="w-full" />)}
               {c.photos.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {c.photos.map((p) => <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={p.caption ?? ''} className="size-24 rounded-lg border border-line object-cover" /></a>)}

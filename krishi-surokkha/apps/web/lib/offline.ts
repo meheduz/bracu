@@ -10,7 +10,7 @@ const MAX_PHOTO = 3 * 1024 * 1024; // localStorage is small; larger photos are n
 
 export type OutboxItem = {
   id: string;
-  kind: 'self_report' | 'case';
+  kind: 'self_report' | 'case' | 'farmer';
   label: string;
   path: string;
   json: unknown;

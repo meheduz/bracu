@@ -114,7 +114,7 @@ export type Prescription = { id: number; code: string; diagnosis: Diagnosis; ite
 export type CaseDetail = CaseRow & {
   affected_decimals: number | null; duration_days: number | null; previous_treatment: string | null; history: string | null; examination: string | null;
   allowed_next: CaseStatus[]; events: { from_status: string | null; to_status: CaseStatus; note: string | null; actor: string | null; at: string }[];
-  photos: { id: number; url: string; caption: string | null; at: string }[]; tests: LabTest[]; diagnoses: Diagnosis[]; prescriptions: Prescription[];
+  recordings: { id: number; url: string; caption: string | null; at: string }[]; photos: { id: number; url: string; caption: string | null; at: string }[]; tests: LabTest[]; diagnoses: Diagnosis[]; prescriptions: Prescription[];
 };
 export type CasePage = { items: CaseRow[]; total: number };
 

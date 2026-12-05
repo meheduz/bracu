@@ -156,6 +156,7 @@ class CaseDetail(CaseOut):
     allowed_next: list[str]
     events: list[EventOut]
     photos: list[PhotoOut]
+    recordings: list[PhotoOut]  # spoken descriptions of the problem
     tests: list[TestOut]
     diagnoses: list[DiagnosisOut]
     prescriptions: list[PrescriptionOut]
