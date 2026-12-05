@@ -47,7 +47,7 @@ owner; "Open" rows are work still to do.
 |---|---|---|
 | Input validation | Met | Pydantic schemas with length and range limits on every body; unknown fields are ignored. |
 | SQL injection | Met | SQLAlchemy expressions only; no string-built SQL. |
-| XSS | Met | React escapes output; no `dangerouslySetInnerHTML`. Strict CSP (`default-src 'self'`, no inline scripts outside Next.js's hashed runtime, `frame-ancestors 'none'`). |
+| XSS | Met | React escapes output; no `dangerouslySetInnerHTML`. CSP with `default-src 'self'` and `frame-ancestors 'none'`. **Open:** `script-src` still allows `'unsafe-inline'` (Next.js inline scripts); move to per-request nonces to harden it. |
 | Request size | Met | Caddy caps bodies at 30 MB; the API refuses bodies over the upload limit + margin with 413. |
 
 ## V7 Errors and logging
