@@ -11,7 +11,7 @@ services:
     dockerfilePath: ./krishi-surokkha/apps/api/Dockerfile
     dockerContext: ./krishi-surokkha/apps/api
     # Migrations first, then one API process (rate limits are kept in memory).
-    dockerCommand: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --workers 1"
+    dockerCommand: sh scripts/start.sh
     healthCheckPath: /api/health
     buildFilter:
       paths:
