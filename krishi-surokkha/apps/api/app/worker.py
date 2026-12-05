@@ -8,4 +8,4 @@ from app.jobs import loop
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("krishi.jobs").info("worker started")
-    asyncio.run(loop())
+    asyncio.run(loop(heartbeat="/tmp/worker-alive"))

@@ -2,6 +2,7 @@ import os
 
 os.environ["KS_DATABASE_URL"] = "postgresql+psycopg:///krishi_test"
 os.environ["KS_ENV"] = "test"
+os.environ["KS_DB_SCHEMA"] = "public"
 os.environ["KS_MEDIA_DIR"] = "/tmp/ks-test-media"
 
 import pytest  # noqa: E402

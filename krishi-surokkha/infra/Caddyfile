@@ -1,7 +1,3 @@
-{
-	email {$KS_ACME_EMAIL}
-}
-
 # Caddy obtains and renews the TLS certificate for KS_DOMAIN automatically (Let's Encrypt), and redirects HTTP to HTTPS.
 {$KS_DOMAIN} {
 	encode zstd gzip

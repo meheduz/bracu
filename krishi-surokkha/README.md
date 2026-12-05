@@ -14,14 +14,19 @@ rules such as R03 and R06), follow-ups (automatic IVR follow-up calls from the p
 outcomes 1–5, R08 reopen and escalate, field-visit outcomes), referrals (levels 1–3 and supporting services, specialist
 inbox, recommendation back to the officer), a resource directory, reports (cases by category, monthly registered vs
 resolved, IVR, follow-up and referral figures, impact, disease surveillance) and a village risk and coverage map.
-Phase 9 (hardening and deployment) follows the roadmap. The Lokkhi acceptance cycle runs as an API test
-(`tests/test_care.py::test_lokkhi_full_cycle`); the Playwright UI version arrives with Phase 9.
+Phase 9 (hardening and deployment) is done in code: rate limits and login lockout, security headers and same-site
+request checks, a separate background-job worker, an installable web app that keeps unsent farmer reports and clinic
+forms on the device until the connection returns, a Docker production stack with automatic HTTPS, backup and restore
+scripts (restore tested), a load test and an accessibility audit. See [docs/SECURITY.md](docs/SECURITY.md) and
+[docs/RUNBOOK.md](docs/RUNBOOK.md). Deployment on the project's own server and domain is still to do.
+The Lokkhi acceptance cycle runs as an API test (`tests/test_care.py::test_lokkhi_full_cycle`); browser tests are in
+`apps/web/e2e`.
 BMD/FFWC/BAMIS adapters wait for data access, so alerts are entered by officers, raised by sensors or marked as
 simulation.
 
 ## Local development
 
-Requires Python 3.12+, Node 22+, PostgreSQL 14+.
+Requires Python 3.12+, Node 22+, PostgreSQL 15+ (production uses 17).
 
 ```bash
 createdb krishi_dev && createdb krishi_test
@@ -37,15 +42,30 @@ npm install
 npm run dev                                # http://localhost:3000 (proxies /api)
 ```
 
+Browser tests (Playwright) run against a production build and the dev API with seed data:
+
+```bash
+cd apps/web
+npm run build && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+PORT=3100 node .next/standalone/server.js &
+npx playwright install chromium && npx playwright test
+```
+
 ## Production
+
+The database is Supabase Postgres (the app's tables in a private `krishi` schema; the app keeps its own sign-in and
+permissions), or optionally a Postgres container on the same server.
 
 ```bash
 cd infra
-POSTGRES_PASSWORD=… KS_JWT_SECRET=… KS_DOMAIN=example.org docker compose up -d --build
+cp .env.example .env    # domain, secrets, Supabase session-pooler URL
+docker compose up -d --build
 docker compose exec api python -m scripts.create_superadmin
 ```
 
-Case photos are stored on local disk under `apps/api/var/media` (`KS_MEDIA_DIR`) until object storage is set up.
+Full steps, backups, restore and upgrades: [docs/RUNBOOK.md](docs/RUNBOOK.md).
+
+Case photos are stored on local disk (`KS_MEDIA_DIR`; the `media` volume in Docker) until object storage is set up.
 
 IVR telephony is chosen with `KS_IVR_PROVIDER`: `simulator` (default outside production; calls are answered on the
 Call simulator page and every record is marked as simulation), `asterisk` (an ARI gateway places the calls and reports

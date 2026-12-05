@@ -62,10 +62,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="print:hidden hidden w-60 shrink-0 flex-col bg-brand-900 p-4 lg:flex lg:sticky lg:top-0 lg:h-screen">
+      <aside className="print:hidden hidden w-60 shrink-0 flex-col bg-brand-900 p-4 lg:flex lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
         <p className="mb-8 px-3 text-lg font-bold text-white">{t('app.name')}</p>
         {nav}
-        <div className="mt-auto px-3 text-xs text-brand-100">
+        <div className="mt-auto px-3 pt-6 text-xs text-brand-100">
           <p className="font-semibold text-white">{me.full_name}</p>
           <p>{locale === 'bn' ? me.role_name_bn : me.role_name_en}{me.area && ` · ${name(me.area)}`}</p>
         </div>

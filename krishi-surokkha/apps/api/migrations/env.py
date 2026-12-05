@@ -20,7 +20,7 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 from app import models  # noqa: F401
 from app.core.config import get_settings
-from app.core.db import Base
+from app.core.db import Base, use_schema
 
 target_metadata = Base.metadata
 config.set_main_option('sqlalchemy.url', get_settings().database_url)
@@ -67,6 +67,11 @@ def run_migrations_online() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
+    schema = get_settings().db_schema
+    if schema != "public":
+        with connectable.begin() as conn:
+            conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+    use_schema(connectable)
 
     with connectable.connect() as connection:
         context.configure(

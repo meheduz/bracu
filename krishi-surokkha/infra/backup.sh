@@ -15,7 +15,10 @@ mkdir -p "$OUT"
 chmod 700 "$BACKUP_DIR" "$OUT"
 
 echo "[$STAMP] dumping database"
-"${DC[@]}" exec -T db pg_dump -U krishi -d krishi -Fc --no-owner > "$OUT/krishi.dump"
+# Runs pg_dump in a one-off api container, which has the database URL and a matching client, whether the database
+# is Supabase or the local db container. Only the app's schema is dumped.
+"${DC[@]}" run --rm -T --no-deps --entrypoint bash api -c \
+  'pg_dump "${KS_DATABASE_URL/+psycopg/}" -n "$KS_DB_SCHEMA" -Fc --no-owner --no-privileges' > "$OUT/krishi.dump"
 echo "[$STAMP] archiving media"
 "${DC[@]}" exec -T api tar -C /data -czf - media > "$OUT/media.tar.gz"
 

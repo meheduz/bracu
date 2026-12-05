@@ -1,13 +1,18 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="KS_", extra="ignore")
+    # apps/api/.env, wherever the process is started from
+    model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[2] / ".env", env_prefix="KS_", extra="ignore")
 
     env: str = "development"  # development | test | production
     database_url: str = "postgresql+psycopg:///krishi_dev"
+    # Schema holding the app's tables. "krishi" on Supabase, so the tables stay outside the schema its public Data API
+    # exposes; "public" on a database of our own.
+    db_schema: str = "public"
     jwt_secret: str = "dev-only-change-me-dev-only-change-me"
     jwt_algorithm: str = "HS256"
     access_ttl_minutes: int = 15

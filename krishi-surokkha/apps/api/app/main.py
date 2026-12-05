@@ -37,7 +37,7 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     s = get_settings()
-    app = FastAPI(lifespan=lifespan, title="Krishi Surokkha API", version="0.1.0", docs_url=None if s.is_production else "/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(lifespan=lifespan, title="Krishi Surokkha API", version="0.1.0", docs_url=None if s.is_production else "/api/docs", openapi_url=None if s.is_production else "/api/openapi.json")
     errors.install(app)
     middleware.install(app)
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])

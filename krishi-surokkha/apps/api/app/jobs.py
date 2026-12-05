@@ -6,6 +6,7 @@ work at the same time.
 """
 import asyncio
 import logging
+from pathlib import Path
 
 from sqlalchemy import text
 
@@ -45,7 +46,9 @@ def tick() -> None:
             lock_db.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": LOCK_ID})
 
 
-async def loop() -> None:
+async def loop(heartbeat: str | None = None) -> None:
     while True:
         await asyncio.sleep(TICK_SECONDS)
         await asyncio.to_thread(tick)
+        if heartbeat:
+            Path(heartbeat).touch()

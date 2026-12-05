@@ -1,0 +1,39 @@
+# Render Blueprint: the Krishi Surokkha API and its background jobs, in one service.
+# The website is on Vercel and the database on Supabase. Steps: krishi-surokkha/docs/VERCEL-RENDER.md
+services:
+  - type: web
+    name: krishi-api
+    runtime: docker
+    region: singapore
+    # Free sleeps when idle (scheduled calls and follow-ups pause) and loses uploaded photos on every restart.
+    # For real use choose a paid plan and add a disk mounted at /data/media.
+    plan: free
+    dockerfilePath: ./krishi-surokkha/apps/api/Dockerfile
+    dockerContext: ./krishi-surokkha/apps/api
+    # Migrations first, then one API process (rate limits are kept in memory).
+    dockerCommand: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --workers 1"
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - krishi-surokkha/apps/api/**
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: KS_ENV
+        value: production
+      - key: KS_DATABASE_URL
+        sync: false # typed into the Render dashboard, never stored in the repository
+      - key: KS_DB_SCHEMA
+        value: krishi
+      - key: KS_JWT_SECRET
+        generateValue: true
+      - key: KS_COOKIE_SECURE
+        value: "true"
+      - key: KS_CORS_ORIGINS
+        value: '["https://bracu-wine.vercel.app"]'
+      - key: KS_RUN_JOBS_IN_API
+        value: "true"
+      - key: KS_IVR_PROVIDER
+        value: disabled
+      - key: KS_IOT_SIMULATOR
+        value: "false"

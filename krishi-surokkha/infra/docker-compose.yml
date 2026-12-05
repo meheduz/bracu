@@ -1,8 +1,10 @@
 # Production stack: Caddy (TLS) → web (Next.js) and api (FastAPI) → Postgres. The worker runs background jobs.
+# Postgres is either Supabase (set KS_DATABASE_URL) or the `db` container here (COMPOSE_PROFILES=localdb).
 # Usage: cp .env.example .env, edit it, then `docker compose up -d --build` from this folder. See docs/RUNBOOK.md.
 x-api-env: &api-env
   KS_ENV: production
-  KS_DATABASE_URL: postgresql+psycopg://krishi:${POSTGRES_PASSWORD}@db/krishi
+  KS_DATABASE_URL: ${KS_DATABASE_URL:-postgresql+psycopg://krishi:${POSTGRES_PASSWORD:-}@db/krishi}
+  KS_DB_SCHEMA: ${KS_DB_SCHEMA:-public}
   KS_JWT_SECRET: ${KS_JWT_SECRET:?set KS_JWT_SECRET}
   KS_COOKIE_SECURE: "true"
   KS_CORS_ORIGINS: '["https://${KS_DOMAIN}"]'
@@ -13,12 +15,13 @@ x-api-env: &api-env
 
 services:
   db:
-    image: postgis/postgis:16-3.4
+    image: postgres:17
+    profiles: [localdb]
     restart: unless-stopped
     environment:
       POSTGRES_DB: krishi
       POSTGRES_USER: krishi
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}  # the image refuses to start without one
     volumes: [dbdata:/var/lib/postgresql/data]
     healthcheck: { test: ["CMD-SHELL", "pg_isready -U krishi"], interval: 5s, retries: 10 }
 
@@ -26,7 +29,7 @@ services:
     build: ../apps/api
     environment: *api-env
     command: alembic upgrade head
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: { db: { condition: service_healthy, required: false } }
     restart: "no"
 
   api:
@@ -41,6 +44,9 @@ services:
     restart: unless-stopped
     environment: *api-env
     command: python -m app.worker
+    healthcheck:  # the worker touches this file every tick
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-alive') > 120)"]
+      interval: 30s
     volumes: [media:/data/media]
     depends_on: { migrate: { condition: service_completed_successfully } }
 
@@ -54,7 +60,7 @@ services:
     image: caddy:2
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
-    environment: { KS_DOMAIN: "${KS_DOMAIN:?set KS_DOMAIN}", KS_ACME_EMAIL: "${KS_ACME_EMAIL:-}" }
+    environment: { KS_DOMAIN: "${KS_DOMAIN:?set KS_DOMAIN}" }
     volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddydata:/data, caddyconfig:/config]
     depends_on: [web, api]
 
